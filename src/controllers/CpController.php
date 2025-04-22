@@ -188,7 +188,7 @@ class CpController extends Controller
                 ? Elasticsearch::getInstance()->elementIndexerService->indexElement($element)
                 : null;
         } catch (\Exception $e) {
-            Craft::error("Error while re-indexing element {$element->url}: {$e->getMessage()}", __METHOD__);
+            Craft::error("Error while re-indexing element #{$element->id}, {$element->url}: {$e->getMessage()}", __METHOD__);
             Craft::error(VarDumper::dumpAsString($e), __METHOD__);
 
             throw $e;

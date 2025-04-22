@@ -395,8 +395,10 @@ class Elasticsearch extends Plugin
         if ($notDraftOrRevision) {
             if ($element->enabled && $element->getEnabledForSite()) {
 
-                // Only index entry items with an uri. This prevents jobs being spawned for Matrix entries in Craft 5.
-                if (! $element instanceof Entry || $element->uri) {
+                // Only create index jobs for entry item with a allowed handle. This prevents jobs from being spawned
+                // for Matrix entries in Craft 5.
+                $allowed = $this->elementIndexerService->indexableEntryTypes();
+                if (! $element instanceof Entry || in_array($element->type->handle, $allowed, true)) {
                     $this->reindexQueueManagementService->enqueueJob($element->id, $element->siteId, get_class($element));
                 }
             } else {

@@ -377,11 +377,13 @@ class ElasticsearchService extends Component
 
     public function getIndexableEntriesQuery($siteId)
     {
+        $elementIndexerService = $this->plugin->elementIndexerService;
+        $indexableEntryTypes = $elementIndexerService->indexableEntryTypes();
+
         return Entry::find()
             ->status([Entry::STATUS_PENDING, Entry::STATUS_LIVE])
             ->siteId($siteId)
-            ->type(ArrayHelper::merge(['not'], $this->plugin->getSettings()->blacklistedEntryTypes))
-            ->uri(['not', '']); // Filter out entries with no URL as they shouldn't be indexed
+            ->type($indexableEntryTypes);
     }
 
     public function getIndexableAssetsQuery($siteId)

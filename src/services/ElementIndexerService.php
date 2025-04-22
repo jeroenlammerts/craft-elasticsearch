@@ -36,6 +36,24 @@ class ElementIndexerService extends Component
         $this->plugin = ElasticsearchPlugin::getInstance();
     }
 
+    /**
+     * Retrieve all entry types that are indexable. This excludes
+     * matrix entry types and blacklisted entry types.
+     */
+    public function indexableEntryTypes(): array
+    {
+        $allEntryTypes = [];
+        foreach (Craft::$app->getEntries()->getAllSections() as $section) {
+            foreach ($section->getEntryTypes() as $entryType) {
+                $allEntryTypes[] = $entryType->handle;
+            }
+        }
+
+        return array_values(array_diff(
+            $allEntryTypes,
+            $this->plugin->getSettings()->blacklistedEntryTypes,
+        ));
+    }
 
     /**
      * Index the given `$element` into Elasticsearch
@@ -55,7 +73,7 @@ class ElementIndexerService extends Component
             return $reason;
         }
 
-        Craft::info("Indexing entry {$element->url}", __METHOD__);
+        Craft::info("Indexing entry #{$element->id}, {$element->url}", __METHOD__);
 
         $postDate = $element instanceof Asset ? $element->dateCreated : $element->postDate;
         $expiryDate = $element instanceof Asset ? null : $element->expiryDate;
@@ -98,7 +116,7 @@ class ElementIndexerService extends Component
      */
     public function deleteElement(Element $element): int
     {
-        Craft::info("Deleting entry #{$element->id}: {$element->url}", __METHOD__);
+        Craft::info("Deleting entry #{$element->id}, {$element->url}", __METHOD__);
 
         ElasticsearchRecord::$siteId = $element->siteId;
 
@@ -138,15 +156,9 @@ class ElementIndexerService extends Component
             }
         }
 
-        if (!$element->getUrl()) {
-            $message = "Not indexing entry #{$element->id} since it has no URL.";
-            Craft::debug($message, __METHOD__);
-            return $message;
-        }
-
         if ($element instanceof Entry) {
-            $blacklist = $this->plugin->getSettings()->blacklistedEntryTypes;
-            if (in_array($element->type->handle, $blacklist, true)) {
+            $allowed = $this->indexableEntryTypes();
+            if (! in_array($element->type->handle, $allowed, true)) {
                 $message = "Not indexing entry #{$element->id} since it's in a blacklisted entry types.";
                 Craft::debug($message, __METHOD__);
                 return $message;
@@ -189,7 +201,7 @@ class ElementIndexerService extends Component
      */
     protected function getElementIndexableContent(Element $element)
     {
-        Craft::debug('Getting element page content : ' . $element->url, __METHOD__);
+        Craft::debug("Getting element page content #{$element->id}, {$element->url}", __METHOD__);
 
         // Special treatment for assets
         if ($element instanceof Asset) {
