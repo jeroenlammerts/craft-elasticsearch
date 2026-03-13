@@ -45,7 +45,9 @@ class ElementIndexerService extends Component
         $allEntryTypes = [];
         foreach (Craft::$app->getEntries()->getAllSections() as $section) {
             foreach ($section->getEntryTypes() as $entryType) {
-                $allEntryTypes[] = $entryType->handle;
+                // In Craft 5, entry types fetched via sections may have overridden handles.
+                // Use the original (real) handle for querying, as Entry::find()->type() expects the real handle.
+                $allEntryTypes[] = ($entryType->original ?? $entryType)->handle;
             }
         }
 
