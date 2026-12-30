@@ -48,7 +48,10 @@ class IndexableElementModel extends \craft\base\Model implements \JsonSerializab
                 $element = Craft::$app->getAssets()->getAssetById($this->elementId, $this->siteId);
                 break;
             default:
-                throw new IndexableElementModelException($this, IndexableElementModelException::UNEXPECTED_TYPE);
+                if (! is_a($this->type, Entry::class, true)) {
+                    throw new IndexableElementModelException($this, IndexableElementModelException::UNEXPECTED_TYPE);
+                }
+                $element = Craft::$app->getEntries()->getEntryById($this->elementId, $this->siteId);
         }
 
         return $element;
